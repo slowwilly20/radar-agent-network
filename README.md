@@ -17,3 +17,6 @@ Without a key it demonstrates routing; add your own Otari/OpenRouter key
 - `index.html` — interface + model/key settings
 
 License: MIT.
+
+## Test
+`node runtime.test.mjs` — routing, limited-skip fallback chain, all-limited error.

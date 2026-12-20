@@ -31,11 +31,17 @@ export function route(net, task) {
   const wanted = (RULES.find(([re]) => re.test(task)) || [null, "lead_agent"])[1];
   const byName = Object.fromEntries(net.tools.map(a => [a.name, a]));
   const skipped = [];
-  let chosen = byName[wanted];
-  if (chosen.x_radar?.status === "limited") {
-    skipped.push({ agent: wanted, reason: chosen.x_radar.quota });
-    chosen = byName["lead_agent"]; // healthy fallback
+  const healthy = a => a && a.x_radar?.status !== "limited";
+  // Fallback chain: wanted specialist -> lead -> any healthy agent.
+  const chain = [wanted, "lead_agent", ...net.tools.map(a => a.name)];
+  let chosen = null;
+  for (const name of [...new Set(chain)]) {
+    const a = byName[name];
+    if (!a) continue;
+    if (healthy(a)) { chosen = a; break; }
+    skipped.push({ agent: name, reason: a.x_radar?.quota || "limited" });
   }
+  if (!chosen) throw new Error("all agents limited; earliest reset wins, retry later");
   return { chosen: chosen.name, wanted, skipped };
 }
 export async function runTask(net, task, cfg = {}) {
