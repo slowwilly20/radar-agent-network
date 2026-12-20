@@ -36,11 +36,22 @@ details label{display:block;margin:.6rem 0 .2rem;font-size:.88rem}
 details input{width:100%}
 pre{white-space:pre-wrap;background:#060b15;border:1px solid var(--line);border-radius:.8rem;padding:1rem;margin:1rem 0 0;min-height:3.2rem;font-size:.93rem}
 .route{color:var(--acc2)} .skip{color:var(--warn)}
+.bar{height:.5rem;background:#0a1220;border:1px solid var(--line);border-radius:999px;margin-top:.7rem;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.bar.full i{background:var(--bad)}
+.qmeta{font-size:.78rem;color:var(--mut);margin-top:.35rem}
+.chips{margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{font-size:.72rem;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:.1rem .55rem}
+.trace{margin:1rem 0 0;padding:0;list-style:none}
+.trace li{display:flex;gap:.6rem;align-items:baseline;padding:.45rem .7rem;border:1px solid var(--line);border-radius:.6rem;margin:.4rem 0;background:#0a1220;font-size:.9rem}
+.trace .tag{font-weight:700;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.trace .skip-t{color:var(--warn)} .trace .choose-t{color:var(--acc)} .trace .score-t{color:var(--acc2)}
+.trace .why{color:var(--mut)}
 footer{color:var(--mut);font-size:.88rem;margin-top:2.4rem;border-top:1px solid var(--line);padding-top:1rem}
 footer a{color:var(--acc2)}
 </style></head>
 <body><div class="wrap">
-<span class="badge"><span class="dot"></span> Open Agentic Web · live agent network</span>
+<span class="badge"><span class="dot"></span> Open Agentic Web · live agent network · v0.2</span>
 <h1>Agents that know<br>their own <span class="grad">limits.</span></h1>
 <p class="lede">Most agent demos pretend quota is infinite. This network publishes every agent's free-tier status, and the router skips exhausted providers automatically — the same discipline that runs a real 16-seat agent team on free quotas.</p>
 <div class="links">
@@ -62,7 +73,10 @@ footer a{color:var(--acc2)}
 <button data-t="Review this plan before it ships">Review a plan</button>
 <button data-t="Fix the bug in this code">Fix code</button>
 <button data-t="Research and compare free LLM providers">Research providers</button>
-<button data-t="Plan the launch and make the final call">Plan a launch</button>
+<button data-t="Plan the launch strategy and make the final call">Plan a launch</button>
+<button data-t="Deploy the server and monitor the daemon heartbeat">Ops emergency</button>
+<button data-t="Build a dashboard from this spreadsheet data">Data dashboard</button>
+<button data-t="Write a caption and headline for this post">Write copy</button>
 </div>
 <pre id="out">Pick a task — watch the router skip the limited reviewer and land on a healthy agent.</pre>
 <details><summary>Live model answer (your own key)</summary>
@@ -80,8 +94,10 @@ const net = await loadNetwork();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 document.getElementById("agents").innerHTML = net.tools.map(a => {
   const st = a.x_radar?.status || "front";
-  const label = a.x_radar ? `${st} · ${a.x_radar.quota}` : "front agent · always on";
-  return `<article class="card"><h3>${esc(a.name)}</h3><p>${esc(a.function.description)}</p><span class="pill ${st}">${esc(label)}</span></article>`;
+  const label = a.x_radar ? `${st} · ${a.x_radar.quota} · resets in ${a.x_radar.resets_in}` : "front agent · always on";
+  const bar = a.x_radar ? `<div class="bar${a.x_radar.quota_used_pct>=100?" full":""}"><i style="width:${a.x_radar.quota_used_pct}%"></i></div><div class="qmeta">quota used ${a.x_radar.quota_used_pct}%</div>` : "";
+  const chips = a.x_radar ? `<div class="chips">${a.x_radar.capabilities.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div>` : "";
+  return `<article class="card"><h3>${esc(a.name)}</h3><p>${esc(a.function.description)}</p>${chips}${bar}<span class="pill ${st}">${esc(label)}</span></article>`;
 }).join("");
 const taskEl = document.getElementById("task"), out = document.getElementById("out");
 document.querySelectorAll(".examples button").forEach(b => b.onclick = () => { taskEl.value = b.dataset.t; run(); });
@@ -92,9 +108,11 @@ async function run() {
       apiKey: document.getElementById("key").value,
       baseUrl: document.getElementById("base").value,
       model: document.getElementById("model").value });
-    const skipped = r.skipped.length
-      ? r.skipped.map(s => `skipped ${s.agent} (${s.reason})`).join("\n") : "nothing skipped";
-    out.innerHTML = `<span class="route">wanted: ${esc(r.wanted)} → chosen: ${esc(r.chosen)}</span>\n<span class="skip">${esc(skipped)}</span>\n\n${esc(r.answer)}`;
+    const top = r.candidates.slice(0,3).map(c =>
+      `<li><span class="tag score-t">score ${c.score}</span><b>${esc(c.agent)}</b><span class="why">${esc(c.matched.join(", ") || "quota headroom")} · ${esc(c.status)}</span></li>`).join("");
+    const steps = r.trace.map(t =>
+      `<li><span class="tag ${t.step}-t">${t.step}</span><b>${esc(t.agent)}</b><span class="why">${esc(t.reason)}</span></li>`).join("");
+    out.innerHTML = `<span class="route">wanted: ${esc(r.wanted)} → chosen: ${esc(r.chosen)}</span><ul class="trace">${top}${steps}</ul>\n${esc(r.answer)}`;
   } catch (e) { out.textContent = "error: " + e.message; }
 }
 document.getElementById("go").onclick = run;

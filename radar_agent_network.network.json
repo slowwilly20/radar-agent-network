@@ -1,1 +1,227 @@
-{"metadata":{"description":"Radar Agent Network: a public agent network that knows its own free-tier limits and routes each task to a healthy agent, skipping limited providers.","front_agent":"radar_router","license":"MIT","name":"radar_agent_network","version":"0.1.0"},"tools":[{"function":{"description":"Front agent. Classifies the task and routes it to a healthy specialist, skipping agents whose free quota is exhausted."},"instructions":"Understand the request, pick the specialist whose capability matches and whose quota status is healthy, delegate, and report which agent answered and which were skipped for limit reasons.","name":"radar_router","tools":["lead_agent","coder_agent","reviewer_agent","research_agent"]},{"function":{"description":"Plans work, assigns roles, makes the final call."},"instructions":"Break the task into steps, assign each step to a specialist, and synthesize the result.","name":"lead_agent","tools":[],"x_radar":{"provider_hint":"otari","quota":"free tier, resets daily","status":"healthy"}},{"function":{"description":"Writes and fixes code."},"instructions":"Write minimal correct code, test it, report evidence.","name":"coder_agent","tools":[],"x_radar":{"provider_hint":"otari","quota":"free tier, resets daily","status":"healthy"}},{"function":{"description":"Audits work before it ships; can stop a release."},"instructions":"Check claims against evidence, flag unverified facts, give GO / GO WITH FIXES / NO-GO.","name":"reviewer_agent","tools":[],"x_radar":{"provider_hint":"otari","quota":"weekly limit reached, resets in 5 days","status":"limited"}},{"function":{"description":"Deep web research with sources and a verdict."},"instructions":"Gather independent sources, test the conclusion, report verdict first with evidence.","name":"research_agent","tools":[],"x_radar":{"provider_hint":"otari","quota":"free tier, resets daily","status":"healthy"}}]}
+{
+  "metadata": {
+    "name": "radar_agent_network",
+    "version": "0.2.0",
+    "license": "MIT",
+    "front_agent": "radar_router",
+    "description": "Radar Agent Network: a public agent network that knows its own free-tier limits, scores every specialist against the task, and routes to the best healthy agent \u2014 skipping exhausted providers with a visible trace."
+  },
+  "tools": [
+    {
+      "name": "radar_router",
+      "function": {
+        "description": "Front agent. Scores every specialist against the task, skips agents whose free quota is exhausted, delegates, and reports the full routing trace."
+      },
+      "instructions": "Score specialists by capability match, exclude limited agents, delegate to the best healthy one, and show wanted/chosen/skipped with reasons.",
+      "tools": [
+        "lead_agent",
+        "coder_agent",
+        "reviewer_agent",
+        "research_agent",
+        "auditor_agent",
+        "ops_agent",
+        "writer_agent",
+        "data_agent"
+      ]
+    },
+    {
+      "name": "lead_agent",
+      "function": {
+        "description": "Plans work, assigns roles, makes the final call."
+      },
+      "instructions": "Break the task into steps, assign each step to a specialist, synthesize, decide.",
+      "tools": [],
+      "x_radar": {
+        "status": "healthy",
+        "quota": "free tier, resets daily",
+        "quota_used_pct": 35,
+        "resets_in": "14h",
+        "capabilities": [
+          "planning",
+          "coordination",
+          "decision",
+          "strategy"
+        ],
+        "fallback": [
+          "research_agent",
+          "auditor_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "coder_agent",
+      "function": {
+        "description": "Writes, fixes and tests code."
+      },
+      "instructions": "Write minimal correct code, run tests, report evidence, never claim untested work.",
+      "tools": [],
+      "x_radar": {
+        "status": "healthy",
+        "quota": "free tier, resets daily",
+        "quota_used_pct": 55,
+        "resets_in": "14h",
+        "capabilities": [
+          "coding",
+          "debugging",
+          "testing",
+          "refactoring"
+        ],
+        "fallback": [
+          "lead_agent",
+          "auditor_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "reviewer_agent",
+      "function": {
+        "description": "Reviews work before it ships; can stop a release."
+      },
+      "instructions": "Check claims against evidence, flag unverified facts, verdict GO / GO WITH FIXES / NO-GO.",
+      "tools": [],
+      "x_radar": {
+        "status": "limited",
+        "quota": "weekly limit reached",
+        "quota_used_pct": 100,
+        "resets_in": "5d",
+        "capabilities": [
+          "review",
+          "verification",
+          "quality-gate"
+        ],
+        "fallback": [
+          "auditor_agent",
+          "lead_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "research_agent",
+      "function": {
+        "description": "Deep web research with sources and a verdict."
+      },
+      "instructions": "Gather independent sources, test the conclusion against alternatives, verdict first with evidence.",
+      "tools": [],
+      "x_radar": {
+        "status": "healthy",
+        "quota": "free tier, resets daily",
+        "quota_used_pct": 40,
+        "resets_in": "14h",
+        "capabilities": [
+          "research",
+          "comparison",
+          "fact-checking",
+          "market-scan"
+        ],
+        "fallback": [
+          "auditor_agent",
+          "lead_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "auditor_agent",
+      "function": {
+        "description": "Independent audit: security, claims, and numbers."
+      },
+      "instructions": "Re-derive numbers, hunt for holes and invented facts, report findings by severity.",
+      "tools": [],
+      "x_radar": {
+        "status": "healthy",
+        "quota": "free tier, resets daily",
+        "quota_used_pct": 25,
+        "resets_in": "14h",
+        "capabilities": [
+          "audit",
+          "security",
+          "verification",
+          "risk"
+        ],
+        "fallback": [
+          "reviewer_agent",
+          "lead_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "ops_agent",
+      "function": {
+        "description": "Operations: deploys, daemons, watchdogs, recovery."
+      },
+      "instructions": "Keep services alive across restarts, verify heartbeat before claiming healthy, fix root cause.",
+      "tools": [],
+      "x_radar": {
+        "status": "healthy",
+        "quota": "free tier, resets daily",
+        "quota_used_pct": 20,
+        "resets_in": "14h",
+        "capabilities": [
+          "operations",
+          "deployment",
+          "monitoring",
+          "recovery"
+        ],
+        "fallback": [
+          "coder_agent",
+          "lead_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "writer_agent",
+      "function": {
+        "description": "Human copy fitted to format and platform."
+      },
+      "instructions": "Write plain, warm copy; brave in content, safe on copyright; match the platform's shape.",
+      "tools": [],
+      "x_radar": {
+        "status": "healthy",
+        "quota": "free tier, resets daily",
+        "quota_used_pct": 30,
+        "resets_in": "14h",
+        "capabilities": [
+          "writing",
+          "copywriting",
+          "captions",
+          "scripts"
+        ],
+        "fallback": [
+          "lead_agent",
+          "research_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    },
+    {
+      "name": "data_agent",
+      "function": {
+        "description": "Data work: spreadsheets, metrics, dashboards."
+      },
+      "instructions": "Reconcile numbers from source, show the arithmetic, flag figures that cannot be right.",
+      "tools": [],
+      "x_radar": {
+        "status": "limited",
+        "quota": "daily limit reached",
+        "quota_used_pct": 100,
+        "resets_in": "9h",
+        "capabilities": [
+          "data",
+          "spreadsheets",
+          "metrics",
+          "dashboards"
+        ],
+        "fallback": [
+          "research_agent",
+          "coder_agent"
+        ],
+        "provider_hint": "byok-router"
+      }
+    }
+  ]
+}

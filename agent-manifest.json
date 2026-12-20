@@ -1,1 +1,24 @@
-{"allowed_peers":[],"description":"An agent network that knows its own limits and routes around them.","inference":{"byok":true,"default_router":"https://api.otari.ai/api/v1","note":"Visitor supplies their own Otari/OpenRouter key; the site host pays nothing."},"name":"Radar Agent Network","networks":[{"definition":"radar_agent_network.network.json","front_agent":"radar_router","name":"radar_agent_network"}],"peer_policy":"open","runtime":"runtime.js"}
+{
+  "name": "Radar Agent Network",
+  "version": "0.2.0",
+  "description": "An agent network that knows its own free-tier limits, scores specialists per task, and routes around exhausted providers with a visible trace.",
+  "networks": [
+    {
+      "name": "radar_agent_network",
+      "definition": "radar_agent_network.network.json",
+      "front_agent": "radar_router"
+    }
+  ],
+  "runtime": "runtime.js",
+  "peer_policy": "open",
+  "allowed_peers": [],
+  "inference": {
+    "byok": true,
+    "default_router": "https://api.otari.ai/api/v1",
+    "note": "Visitor supplies their own Otari/OpenRouter key; the site host pays nothing. Routing itself needs no key."
+  },
+  "routing": {
+    "method": "capability scoring + quota exclusion + declared fallback chain",
+    "trace": "wanted, candidates with scores, skipped with reasons, chosen"
+  }
+}
