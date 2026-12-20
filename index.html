@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar Agent Network</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}li{margin:.3rem 0}.limited{color:#b00}.healthy{color:#070}pre{white-space:pre-wrap;background:#f4f4f4;padding:1rem}</style></head>
+<body><h1>Radar Agent Network</h1>
+<p>An agent network that knows its own free-tier limits and routes each task to a healthy agent, skipping limited providers. Network definition: <a href="radar_agent_network.network.json">radar_agent_network.network.json</a> · Manifest: <a href="agent-manifest.json">agent-manifest.json</a></p>
+<h2>Agents</h2><ul id="agents"></ul>
+<h2>Try a task</h2>
+<input id="task" size="60" value="Review this plan before it ships">
+<button id="go">Run</button>
+<details><summary>AI model settings (your own key)</summary>
+<label>Router URL <input id="base" value="https://api.otari.ai/api/v1" size="40"></label><br>
+<label>Model <input id="model" value="alibaba/qwen3.8-flash"></label><br>
+<label>API key <input id="key" type="password" placeholder="your Otari/OpenRouter key"></label>
+<p>Your key stays in your browser and pays for your calls. The site host pays nothing.</p></details>
+<pre id="out"></pre>
+<script type="module">
+import { loadNetwork, runTask } from "./runtime.js";
+const net = await loadNetwork();
+document.getElementById("agents").innerHTML = net.tools.map(a =>
+  `<li><b>${a.name}</b> — ${a.function.description}` +
+  (a.x_radar ? ` <span class="${a.x_radar.status}">[${a.x_radar.status}: ${a.x_radar.quota}]</span>` : "") + `</li>`).join("");
+document.getElementById("go").onclick = async () => {
+  const out = document.getElementById("out"); out.textContent = "routing…";
+  try {
+    const r = await runTask(net, document.getElementById("task").value, {
+      apiKey: document.getElementById("key").value,
+      baseUrl: document.getElementById("base").value,
+      model: document.getElementById("model").value });
+    out.textContent = `wanted: ${r.wanted}\nskipped: ${JSON.stringify(r.skipped)}\nchosen: ${r.chosen}\n\n${r.answer}`;
+  } catch (e) { out.textContent = "error: " + e.message; }
+};
+</script></body></html>
